@@ -920,6 +920,12 @@ function Hero() {
   useEffect(() => {
     if (!gsapEngine.ready || !gsapEngine.gsap || reducedMotion || !heroRef.current) return;
     const gsap = gsapEngine.gsap;
+    if (
+      !imageWrapRef.current ||
+      !floatCardRef.current ||
+      !gsap.utils.toArray(".hero-line", heroRef.current).length ||
+      !gsap.utils.toArray(".hero-fade", heroRef.current).length
+    ) return;
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -947,7 +953,7 @@ function Hero() {
           { y: 0, opacity: 1, duration: 0.7, clearProps: "transform,opacity" },
           "-=0.4"
         );
-    }, heroRef);
+    }, heroRef.current);
 
     return () => ctx.revert();
   }, [gsapEngine, reducedMotion]);
@@ -1238,6 +1244,7 @@ function AdScroller() {
   // Smooth GSAP staggered content reveal on every tab change
   useEffect(() => {
     if (!gsapEngine.ready || !gsapEngine.gsap || reducedMotion || !contentRef.current) return;
+    if (!gsapEngine.gsap.utils.toArray(".ad-stagger", contentRef.current).length) return;
     const ctx = gsapEngine.gsap.context(() => {
       gsapEngine.gsap.fromTo(
         ".ad-stagger",
@@ -1251,7 +1258,7 @@ function AdScroller() {
           clearProps: "transform",
         }
       );
-    }, contentRef);
+    }, contentRef.current);
     return () => ctx.revert();
   }, [activeIndex, gsapEngine, reducedMotion]);
 
@@ -1418,7 +1425,8 @@ function CategoryShowcase() {
   const sectionRef = useRef(null);
 
   useEffect(() => {
-    if (!gsapEngine.ready || !gsapEngine.ScrollTrigger || reducedMotion) return;
+    if (!gsapEngine.ready || !gsapEngine.ScrollTrigger || reducedMotion || !sectionRef.current) return;
+    if (!gsapEngine.gsap.utils.toArray(".cat-editorial-card", sectionRef.current).length) return;
     const ctx = gsapEngine.gsap.context(() => {
       gsapEngine.gsap.fromTo(
         ".cat-editorial-card",
@@ -1435,7 +1443,7 @@ function CategoryShowcase() {
           },
         }
       );
-    }, sectionRef);
+    }, sectionRef.current);
     return () => ctx.revert();
   }, [gsapEngine, reducedMotion]);
 
@@ -1650,7 +1658,8 @@ function FeaturedDrop() {
   const supporting = featured.slice(1, 4);
 
   useEffect(() => {
-    if (!gsapEngine.ready || !gsapEngine.ScrollTrigger || reducedMotion) return;
+    if (!gsapEngine.ready || !gsapEngine.ScrollTrigger || reducedMotion || !ref.current) return;
+    if (!gsapEngine.gsap.utils.toArray(".drop-reveal", ref.current).length) return;
     const ctx = gsapEngine.gsap.context(() => {
       gsapEngine.gsap.fromTo(
         ".drop-reveal",
@@ -1664,7 +1673,7 @@ function FeaturedDrop() {
           scrollTrigger: { trigger: ref.current, start: "top 75%" },
         }
       );
-    }, ref);
+    }, ref.current);
     return () => ctx.revert();
   }, [gsapEngine, reducedMotion]);
 
