@@ -1,4 +1,4 @@
-import React, {
+import {
   useState,
   useEffect,
   useRef,
@@ -7,7 +7,9 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
-
+import { Route, Routes } from "react-router-dom";
+import AdminPanel from "../components/AdminPanel.jsx";
+import { storeService } from "./services/storeService.js";
 /* ============================================================================
    1. CENTRAL CONFIGURATION & UTILITIES
    ============================================================================ */
@@ -18,9 +20,6 @@ const SITE_CONFIG = {
   supportEmail: "concierge@trendyhubs.in",
   freeShippingThreshold: 2499,
 };
-
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80";
 
 const formatINR = (amount) =>
   new Intl.NumberFormat("en-IN", {
@@ -92,350 +91,6 @@ const buildCartWhatsAppMessage = (cart, total, customer) => {
 /* ============================================================================
    2. EDITORIAL DATA CATALOG (Backend-Ready Structure)
    ============================================================================ */
-
-const PRODUCTS = [
-  {
-    id: 1,
-    brand: "Nike",
-    name: "Oversized Heavyweight Essential Tee",
-    description: "Drop-shoulder 260 GSM combed cotton silhouette with architectural drape.",
-    price: 1499,
-    salePrice: 1099,
-    discount: 27,
-    category: "Streetwear",
-    gender: "Men",
-    sizes: ["S", "M", "L", "XL", "XXL"],
-    colors: [
-      { name: "Obsidian Black", hex: "#141414" },
-      { name: "Chalk White", hex: "#F5F5F2" },
-      { name: "Washed Olive", hex: "#555B4B" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Trending",
-    featured: true,
-    horizontal: true,
-    trending: true,
-    isNew: true,
-    rating: 4.9,
-    reviews: 142,
-    inStock: true,
-  },
-  {
-    id: 2,
-    brand: "Adidas",
-    name: "Campus 00s Suede Low",
-    description: "Chunky archival skate-inspired proportions crafted in brushed suede.",
-    price: 9999,
-    salePrice: 7499,
-    discount: 25,
-    category: "Sneakers",
-    gender: "Unisex",
-    sizes: ["7", "8", "9", "10"],
-    colors: [
-      { name: "Core Black", hex: "#181818" },
-      { name: "Chalk Sand", hex: "#D6CFC2" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Limited Drop",
-    featured: true,
-    horizontal: true,
-    trending: true,
-    isNew: true,
-    rating: 4.8,
-    reviews: 98,
-    inStock: true,
-  },
-  {
-    id: 3,
-    brand: "Zara",
-    name: "Tailored Wool-Blend Trench Coat",
-    description: "Fluid double-breasted editorial cut designed for layered city movement.",
-    price: 8999,
-    salePrice: 6499,
-    discount: 28,
-    category: "Essentials",
-    gender: "Women",
-    sizes: ["XS", "S", "M", "L"],
-    colors: [
-      { name: "Warm Camel", hex: "#B99771" },
-      { name: "Espresso", hex: "#382B24" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Editor's Pick",
-    featured: true,
-    horizontal: true,
-    trending: true,
-    isNew: true,
-    rating: 4.9,
-    reviews: 76,
-    inStock: true,
-  },
-  {
-    id: 4,
-    brand: "Levi's",
-    name: "568 Loose Straight Selvedge Denim",
-    description: "Relaxed vintage-wash heavyweight denim with authentic fade character.",
-    price: 4599,
-    salePrice: 3199,
-    discount: 30,
-    category: "Denim",
-    gender: "Men",
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Vintage Indigo", hex: "#394D6B" },
-      { name: "Charcoal Wash", hex: "#2E2F33" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Bestseller",
-    featured: true,
-    horizontal: true,
-    trending: false,
-    isNew: false,
-    rating: 4.7,
-    reviews: 115,
-    inStock: true,
-  },
-  {
-    id: 5,
-    brand: "Puma",
-    name: "RS-X Reinvented Runner",
-    description: "Bold sculptural midsole with breathable mesh and tonal suede overlays.",
-    price: 8999,
-    salePrice: 5999,
-    discount: 33,
-    category: "Sneakers",
-    gender: "Unisex",
-    sizes: ["7", "8", "9", "10"],
-    colors: [
-      { name: "Cloud Grey", hex: "#D9D9D7" },
-      { name: "Crimson Accent", hex: "#B93829" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "33% OFF",
-    featured: false,
-    horizontal: true,
-    trending: true,
-    isNew: false,
-    rating: 4.8,
-    reviews: 64,
-    inStock: true,
-  },
-  {
-    id: 6,
-    brand: "H&M",
-    name: "Boxy Bouclé Zip Overshirt",
-    description: "Textured mid-weight layering piece with concealed matte-metal zip.",
-    price: 3999,
-    salePrice: 2799,
-    discount: 30,
-    category: "Essentials",
-    gender: "Men",
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Oatmeal", hex: "#DFD7C8" },
-      { name: "Slate", hex: "#4D535B" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "New Season",
-    featured: false,
-    horizontal: true,
-    trending: true,
-    isNew: true,
-    rating: 4.6,
-    reviews: 53,
-    inStock: true,
-  },
-  {
-    id: 7,
-    brand: "Jack & Jones",
-    name: "Utility Parachute Cargo Pant",
-    description: "Articulated knees, cinch cuffs, and crisp water-repellent twill.",
-    price: 3499,
-    salePrice: 2399,
-    discount: 31,
-    category: "Streetwear",
-    gender: "Men",
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Stone Khaki", hex: "#B5AA96" },
-      { name: "Pitch Black", hex: "#171717" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Street Edit",
-    featured: false,
-    horizontal: false,
-    trending: false,
-    isNew: true,
-    rating: 4.7,
-    reviews: 81,
-    inStock: true,
-  },
-  {
-    id: 8,
-    brand: "Zara",
-    name: "Structured Cropped Moto Jacket",
-    description: "Supple vegan leather tailored with sharp lapels and silver hardware.",
-    price: 6999,
-    salePrice: 4899,
-    discount: 30,
-    category: "Streetwear",
-    gender: "Women",
-    sizes: ["XS", "S", "M", "L"],
-    colors: [
-      { name: "Jet Black", hex: "#111111" },
-      { name: "Oxblood", hex: "#592226" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Trending",
-    featured: false,
-    horizontal: true,
-    trending: true,
-    isNew: true,
-    rating: 4.9,
-    reviews: 109,
-    inStock: true,
-  },
-  {
-    id: 9,
-    brand: "Nike",
-    name: "Air Max Pulse Street Edition",
-    description: "Point-loaded air cushioning engineered for effortless all-day cadence.",
-    price: 13995,
-    salePrice: 10495,
-    discount: 25,
-    category: "Sneakers",
-    gender: "Unisex",
-    sizes: ["7", "8", "9", "10"],
-    colors: [
-      { name: "Photon Dust", hex: "#E5E5E3" },
-      { name: "Anthracite", hex: "#2A2B2E" },
-    ],
-    images: [
-      "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=85",
-    ],
-    badge: "Icon",
-    featured: false,
-    horizontal: false,
-    trending: false,
-    isNew: true,
-    rating: 4.9,
-    reviews: 134,
-    inStock: true,
-  },
-];
-
-const BRANDS_LIST = [
-  {
-    name: "Nike",
-    origin: "BEAVERTON, USA",
-    tagline: "Kinetic sportswear & iconic air-cushioned silhouettes.",
-    image:
-      "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Adidas",
-    origin: "HERZOGENAURACH, DE",
-    tagline: "Three-stripe archival heritage rebuilt for modern streets.",
-    image:
-      "https://images.unsplash.com/photo-1518002171953-a080ee817e1f?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Puma",
-    origin: "GERMANY",
-    tagline: "Futuristic runners & motorsport-inspired street layers.",
-    image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Levi's",
-    origin: "SAN FRANCISCO, USA",
-    tagline: "Authentic selvedge denim crafted to age with your story.",
-    image:
-      "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Zara",
-    origin: "GALICIA, SPAIN",
-    tagline: "Runway-speed tailoring & architectural minimalism.",
-    image:
-      "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "H&M",
-    origin: "STOCKHOLM, SE",
-    tagline: "Scandinavian everyday essentials with elevated textures.",
-    image:
-      "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Jack & Jones",
-    origin: "DENMARK",
-    tagline: "Sharp Nordic denim, cargos, and effortless menswear.",
-    image:
-      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=80",
-  },
-];
-
-const AD_CAMPAIGNS = [
-  {
-    id: "01",
-    eyebrow: "NEW SEASON — SPRING / SUMMER 2026",
-    title: "THE EVERYDAY EDIT",
-    subtitle:
-      "Minimalist silhouettes, heavyweight jerseys, and clean tailoring built for fluid city movement.",
-    cta: "EXPLORE EDIT",
-    route: "/new",
-    image:
-      "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1800&q=85",
-  },
-  {
-    id: "02",
-    eyebrow: "WEEKEND DROP — LIMITED ARCHIVE",
-    title: "UP TO 40% OFF",
-    subtitle:
-      "Curated reductions across Nike, Zara, Levi's, and Adidas—available only while sizes last.",
-    cta: "SHOP SALE",
-    route: "/sale",
-    image:
-      "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1800&q=85",
-  },
-  {
-    id: "03",
-    eyebrow: "SNEAKER CULTURE — VERIFIED PAIRS",
-    title: "STEP INTO SOMETHING NEW",
-    subtitle:
-      "Sculptural runners, suede terrace classics, and limited-edition drops authenticated pair by pair.",
-    cta: "SHOP SNEAKERS",
-    route: "/sneakers",
-    image:
-      "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1800&q=85",
-  },
-];
 
 const EDITORIAL_CATEGORIES = [
   {
@@ -652,6 +307,26 @@ const Icons = {
 
 const StoreContext = createContext(null);
 
+const normalizeProduct = (item) => {
+  const variants = item.variants || [];
+  const regularPrice = item.compareAtPrice || item.price || 0;
+  return {
+    ...item, id: item._id || item.id, gender: item.gender || "Unisex",
+    brand: item.brand?.name || "", brandId: item.brand?._id || item.brand || "",
+    category: item.category?.name || "", categoryId: item.category?._id || item.category || "",
+    price: regularPrice, salePrice: item.price || 0,
+    discount: regularPrice > item.price ? Math.round((1 - item.price / regularPrice) * 100) : 0,
+    imageRecords: item.images || [],
+    images: (item.images || []).map((image) => typeof image === "string" ? image : image.url).filter(Boolean),
+    sizes: [...new Set(variants.map((variant) => variant.size))],
+    colors: [...new Map(variants.filter((variant) => variant.color && variant.color.toLowerCase() !== "default").map((variant) => [variant.color, { name: variant.color, hex: ({ white: "#f4f1eb", black: "#171717", red: "#d9381e", blue: "#355c9a", green: "#47745b", beige: "#d7c6a7", grey: "#888888", gray: "#888888" })[variant.color.toLowerCase()] || "#777777" }])).values()],
+    featured: Boolean(item.featured), trending: (item.tags || []).includes("trending"),
+    isNew: Boolean(item.createdAt && Date.now() - new Date(item.createdAt).getTime() <= 30 * 24 * 60 * 60 * 1000),
+    inStock: variants.some((variant) => variant.stock > 0), status: item.status === "active" ? "published" : item.status,
+    sku: variants[0]?.sku || "", stock: variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0),
+  };
+};
+
 function useStore() {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error("useStore must be used inside StoreProvider");
@@ -666,8 +341,14 @@ function StoreProvider({ children }) {
   const [whatsappModalProduct, setWhatsappModalProduct] = useState(null);
   const [toast, setToast] = useState(null);
   const [gsapEngine, setGsapEngine] = useState({ ready: false, gsap: null, ScrollTrigger: null });
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [transitionPhase, setTransitionPhase] = useState("initial");
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [transitionPhase, setTransitionPhase] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "idle" : "initial");
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const cartIconRef = useRef(null);
   const toastTimerRef = useRef(null);
   const transitionTimersRef = useRef([]);
@@ -684,11 +365,34 @@ function StoreProvider({ children }) {
   const [wishlist, setWishlist] = useState(() => {
     try {
       const saved = localStorage.getItem("trendy_hubs_wishlist_v1");
-      return saved ? JSON.parse(saved) : [1, 3];
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return [1, 3];
+      return [];
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([storeService.products("limit=100"), storeService.categories(), storeService.brands(), storeService.banners()])
+      .then(([productState, categoryState, brandState, bannerState]) => {
+        if (!active) return;
+        const failures = [];
+        if (productState.status === "fulfilled") {
+          const productResult = productState.value;
+          const rows = Array.isArray(productResult) ? productResult : productResult.data || [];
+          setProducts(rows.map(normalizeProduct));
+        } else failures.push(productState.reason.message);
+        if (categoryState.status === "fulfilled") setCategories(categoryState.value || []);
+        else failures.push(categoryState.reason.message);
+        if (brandState.status === "fulfilled") setBrands(brandState.value || []);
+        else failures.push(brandState.reason.message);
+        if (bannerState.status === "fulfilled") setBanners(bannerState.value || []);
+        else failures.push(bannerState.reason.message);
+        if (failures.length) setCatalogError(failures.join(" "));
+      })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -709,7 +413,6 @@ function StoreProvider({ children }) {
   // Respect prefers-reduced-motion
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
     const onChange = (e) => setReducedMotion(e.matches);
     mq.addEventListener?.("change", onChange);
     return () => mq.removeEventListener?.("change", onChange);
@@ -771,10 +474,7 @@ function StoreProvider({ children }) {
   // Initial black TRENDY HUBS curtain reveal on first load
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      setTransitionPhase("idle");
-      return;
-    }
+    if (prefersReduced) return;
     const t1 = setTimeout(() => setTransitionPhase("leaving"), 520);
     const t2 = setTimeout(() => setTransitionPhase("idle"), 960);
     return () => {
@@ -951,7 +651,7 @@ function StoreProvider({ children }) {
     transitionPhase,
   };
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={{ ...value, products, categories, brands, banners, catalogError, catalogLoading }}>{children}</StoreContext.Provider>;
 }
 
 /* ============================================================================
@@ -1207,13 +907,14 @@ function Navbar() {
    ============================================================================ */
 
 function Hero() {
-  const { navigate, gsapEngine, reducedMotion } = useStore();
+  const { navigate, gsapEngine, reducedMotion, products, banners } = useStore();
   const heroRef = useRef(null);
   const imageWrapRef = useRef(null);
   const floatCardRef = useRef(null);
   const headlineRef = useRef(null);
 
-  const spotlightProduct = PRODUCTS[1] || PRODUCTS[0];
+  const spotlightProduct = products[1] || products[0];
+  const heroBanner = banners.find((banner) => banner.isActive && banner.position === "hero");
 
   // GSAP Cinematic Entrance Sequence
   useEffect(() => {
@@ -1372,20 +1073,20 @@ function Hero() {
                 onClick={() => navigate("/new")}
                 className="relative aspect-[4/5] sm:aspect-[4/4.8] w-full overflow-hidden bg-neutral-100 cursor-pointer transition-transform duration-300 ease-out shadow-[0_24px_60px_rgba(0,0,0,0.08)]"
               >
-                <img
-                  src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85"
-                  alt="Trendy Hubs Spring Summer 2026 Campaign"
+                {heroBanner?.image?.url && <img
+                  src={heroBanner.image.url}
+                  alt={heroBanner.title || "Trendy Hubs campaign"}
                   className="w-full h-full object-cover object-center"
-                />
+                />}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
 
                 <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between text-white">
                   <div>
                     <p className="text-[10px] tracking-[0.24em] uppercase text-white/75">
-                      LOOKBOOK
+                      {heroBanner?.subtitle ? "FEATURED CAMPAIGN" : "TRENDY HUBS"}
                     </p>
                     <p className="font-display font-bold text-base sm:text-lg tracking-wide uppercase">
-                      THE URBAN ARCHIVE
+                      {heroBanner?.title || "EXPLORE THE COLLECTION"}
                     </p>
                   </div>
                   <span className="text-[10px] font-mono tracking-[0.2em] px-2.5 py-1 border border-white/40 backdrop-blur-sm whitespace-nowrap">
@@ -1395,7 +1096,7 @@ function Hero() {
               </div>
 
               {/* Floating Featured Product Card */}
-              <button
+              {spotlightProduct && <button
                 ref={floatCardRef}
                 type="button"
                 data-cursor="SHOP"
@@ -1418,7 +1119,7 @@ function Hero() {
                 <p className="font-display font-bold text-xs text-[#D9381E] mt-1">
                   {formatINR(spotlightProduct.salePrice)}
                 </p>
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -1471,8 +1172,8 @@ function FashionMarquee() {
 }
 
 function BrandMarquee() {
-  const { navigate } = useStore();
-  const names = BRANDS_LIST.map((b) => b.name);
+  const { navigate, brands } = useStore();
+  const names = brands.map((b) => b.name);
   const repeated = [...names, ...names, ...names, ...names];
 
   return (
@@ -1498,7 +1199,13 @@ function BrandMarquee() {
    ============================================================================ */
 
 function AdScroller() {
-  const { navigate, gsapEngine, reducedMotion } = useStore();
+  const { navigate, gsapEngine, reducedMotion, banners } = useStore();
+  const campaigns = banners.filter((banner) => banner.isActive && banner.position !== "hero" && banner.image?.url).map((banner, index) => ({
+    id: String(index + 1).padStart(2, "0"), _id: banner._id,
+    eyebrow: banner.position?.toUpperCase() || "CAMPAIGN",
+    title: banner.title, subtitle: banner.subtitle || "", cta: banner.ctaText || "EXPLORE",
+    route: banner.ctaLink || "/products", image: banner.image?.url || "",
+  }));
   const contentRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -1510,23 +1217,23 @@ function AdScroller() {
   }, []);
 
   const handleNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % AD_CAMPAIGNS.length);
+    setActiveIndex((prev) => (prev + 1) % campaigns.length);
     setCycleKey((k) => k + 1);
-  }, []);
+  }, [campaigns.length]);
 
   const handlePrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + AD_CAMPAIGNS.length) % AD_CAMPAIGNS.length);
+    setActiveIndex((prev) => (prev - 1 + campaigns.length) % campaigns.length);
     setCycleKey((k) => k + 1);
-  }, []);
+  }, [campaigns.length]);
 
   // Fallback timer when reducedMotion disables CSS progress bar animation
   useEffect(() => {
-    if (!reducedMotion || isPaused) return;
+    if (!reducedMotion || isPaused || !campaigns.length) return;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % AD_CAMPAIGNS.length);
+      setActiveIndex((prev) => (prev + 1) % campaigns.length);
     }, 5200);
     return () => clearInterval(timer);
-  }, [reducedMotion, isPaused]);
+  }, [reducedMotion, isPaused, campaigns.length]);
 
   // Smooth GSAP staggered content reveal on every tab change
   useEffect(() => {
@@ -1548,17 +1255,21 @@ function AdScroller() {
     return () => ctx.revert();
   }, [activeIndex, gsapEngine, reducedMotion]);
 
-  const current = AD_CAMPAIGNS[activeIndex];
+  if (!campaigns.length) return null;
+  const current = campaigns[activeIndex % campaigns.length];
 
   return (
     <section
       id="ad-scroller-section"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="relative w-full min-h-[82vh] lg:min-h-[90vh] bg-[#0D0D0D] text-[#F7F5F0] overflow-hidden flex flex-col"
+      onClick={(event) => {
+        if (event.target.closest("button, a")) return;
+        setIsPaused((paused) => !paused);
+      }}
+      aria-label={isPaused ? "Promotional campaigns paused. Click the banner to resume." : "Promotional campaigns playing. Click the banner to pause."}
+      className="relative w-full min-h-[82vh] lg:min-h-[90vh] bg-[#0D0D0D] text-[#F7F5F0] overflow-hidden flex flex-col cursor-pointer"
     >
       {/* Background Cinematic Campaign Images with Smooth Crossfade & Slow Zoom */}
-      {AD_CAMPAIGNS.map((ad, idx) => {
+      {campaigns.map((ad, idx) => {
         const isActive = idx === activeIndex;
         return (
           <div
@@ -1573,9 +1284,7 @@ function AdScroller() {
             <img
               src={ad.image}
               alt={ad.title}
-              onError={(e) => {
-                e.currentTarget.src = FALLBACK_IMAGE;
-              }}
+              onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               className={`w-full h-full object-cover object-center brightness-95 contrast-105 transition-transform duration-[5500ms] ease-out ${
                 isActive ? "scale-105" : "scale-100"
               }`}
@@ -1592,20 +1301,11 @@ function AdScroller() {
         {/* Top Meta Bar & Controls */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="w-2 h-2 rounded-full bg-[#D9381E] animate-pulse" />
-            <span className="text-[11px] font-semibold tracking-[0.28em] uppercase text-white/90">
-              CAMPAIGN SPOTLIGHT — AD {current.id}
-            </span>
+
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setIsPaused((p) => !p)}
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 border border-white/30 bg-black/25 text-[10px] font-semibold tracking-[0.2em] uppercase text-white hover:border-white transition-colors backdrop-blur-sm"
-            >
-              <span>{isPaused ? "PAUSED" : "AUTO-PLAY"}</span>
-            </button>
+            {isPaused && <span className="hidden sm:inline-flex items-center px-3.5 py-2 border border-white/30 bg-black/25 text-[10px] font-semibold tracking-[0.2em] uppercase text-white backdrop-blur-sm">PAUSED</span>}
             <button
               type="button"
               aria-label="Previous campaign"
@@ -1655,7 +1355,7 @@ function AdScroller() {
           aria-label="Campaign spotlight tabs"
           className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 pt-4 border-t border-white/15"
         >
-          {AD_CAMPAIGNS.map((ad, idx) => {
+          {campaigns.map((ad, idx) => {
             const isActive = idx === activeIndex;
             const isCompleted = idx < activeIndex;
             return (
@@ -1768,12 +1468,7 @@ function CategoryShowcase() {
               key={cat.name}
               type="button"
               data-cursor="EXPLORE"
-              onClick={() =>
-                navigate(
-                  cat.route,
-                  cat.filterCategory ? { category: cat.filterCategory } : {}
-                )
-              }
+              onClick={() => navigate(cat.route, cat.filterCategory ? { category: cat.filterCategory } : {})}
               className={`cat-editorial-card group relative overflow-hidden bg-[#EAE6DF] text-left ${cat.span} ${cat.height}`}
             >
               <img
@@ -1790,12 +1485,8 @@ function CategoryShowcase() {
                 </span>
               </div>
               <div className="absolute bottom-6 left-6 right-6 text-[#F7F5F0]">
-                <p className="text-[11px] tracking-[0.2em] uppercase text-white/75 mb-1">
-                  {cat.subtitle}
-                </p>
-                <h3 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">
-                  {cat.name}
-                </h3>
+                <p className="text-[11px] tracking-[0.2em] uppercase text-white/75 mb-1">{cat.subtitle}</p>
+                <h3 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">{cat.name}</h3>
               </div>
             </button>
           ))}
@@ -1812,8 +1503,10 @@ function CategoryShowcase() {
 function ProductCard({ product, large = false }) {
   const { navigate, addToCart, wishlist, toggleWishlist, setWhatsappModalProduct } = useStore();
   const [hovered, setHovered] = useState(false);
+  if (!product) return null;
+
   const isWishlisted = wishlist.includes(product.id);
-  const secondaryImage = product.images[1] || product.images[0];
+  const images = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
 
   return (
     <article
@@ -1830,29 +1523,17 @@ function ProductCard({ product, large = false }) {
         }`}
       >
         {/* Primary Image */}
-        <img
-          src={product.images[0]}
+        {images[0] && <img
+          src={images[0]}
           alt={`${product.brand} ${product.name}`}
           loading="lazy"
           onError={(e) => {
-            e.currentTarget.src = FALLBACK_IMAGE;
+            e.currentTarget.style.visibility = "hidden";
           }}
           className={`w-full h-full object-cover object-center transition-all duration-700 ease-out ${
-            hovered ? "scale-105 opacity-0" : "scale-100 opacity-100"
+            hovered ? "scale-105" : "scale-100"
           }`}
-        />
-        {/* Secondary Image on Hover */}
-        <img
-          src={secondaryImage}
-          alt={`${product.brand} ${product.name} alternate view`}
-          loading="lazy"
-          onError={(e) => {
-            e.currentTarget.src = FALLBACK_IMAGE;
-          }}
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out ${
-            hovered ? "scale-105 opacity-100" : "scale-100 opacity-0"
-          }`}
-        />
+        />}
 
         {/* Top Badges & Wishlist */}
         <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between z-10">
@@ -1962,9 +1643,9 @@ function ProductCard({ product, large = false }) {
    ============================================================================ */
 
 function FeaturedDrop() {
-  const { navigate, gsapEngine, reducedMotion } = useStore();
+  const { navigate, gsapEngine, reducedMotion, products } = useStore();
   const ref = useRef(null);
-  const featured = PRODUCTS.filter((p) => p.featured);
+  const featured = products.filter((p) => p.featured);
   const heroProduct = featured[0];
   const supporting = featured.slice(1, 4);
 
@@ -1986,6 +1667,8 @@ function FeaturedDrop() {
     }, ref);
     return () => ctx.revert();
   }, [gsapEngine, reducedMotion]);
+
+  if (!heroProduct) return null;
 
   return (
     <section ref={ref} className="py-20 md:py-28 bg-neutral-50 border-y border-[#0D0D0D]/10">
@@ -2034,7 +1717,7 @@ function FeaturedDrop() {
    ============================================================================ */
 
 function HorizontalProductScroll() {
-  const { navigate, reducedMotion } = useStore();
+  const { navigate, reducedMotion, products } = useStore();
   const trackRef = useRef(null);
   const isDraggingRef = useRef(false);
   const draggedRef = useRef(false);
@@ -2046,7 +1729,7 @@ function HorizontalProductScroll() {
   const [isPaused, setIsPaused] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  const items = useMemo(() => PRODUCTS.filter((p) => p.horizontal), []);
+  const items = useMemo(() => products.filter((p) => p.featured), [products]);
   // Duplicate items once for a seamless, infinite continuous auto-glide
   const railItems = useMemo(() => [...items, ...items], [items]);
 
@@ -2158,13 +1841,9 @@ function HorizontalProductScroll() {
 
   return (
     <section
-      onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => {
-        setIsPaused(false);
         handleMouseUpOrLeave();
       }}
-      onTouchStart={() => setIsPaused(true)}
-      onTouchEnd={() => setIsPaused(false)}
       className="relative w-full bg-[#0D0D0D] text-[#F7F5F0] py-20 md:py-24 overflow-hidden"
     >
       <div className="max-w-[1440px] w-full mx-auto px-5 md:px-10 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -2202,15 +1881,16 @@ function HorizontalProductScroll() {
             onClick={() => navigate("/products")}
             className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase text-[#F7F5F0]/80 hover:text-white border-b border-white/30 pb-1"
           >
-            <span>ALL {PRODUCTS.length} PIECES</span>
+            <span>ALL {items.length} PIECES</span>
             <Icons.ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Seamless Continuous Horizontal Track */}
-      <div
+          <div
         ref={trackRef}
+        onClick={() => { if (!draggedRef.current) setIsPaused((paused) => !paused); }}
         onScroll={updateScrollState}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -2230,16 +1910,16 @@ function HorizontalProductScroll() {
               className="shrink-0 w-[78vw] sm:w-[320px] md:w-[360px] group cursor-pointer"
             >
               <div className="relative aspect-[3/4] overflow-hidden bg-[#1A1A1A]">
-                <img
+                {product.images[0] && <img
                   src={product.images[0]}
                   alt={product.name}
                   loading="lazy"
                   draggable={false}
                   onError={(e) => {
-                    e.currentTarget.src = FALLBACK_IMAGE;
+                    e.currentTarget.style.visibility = "hidden";
                   }}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                />}
                 <span className="absolute top-4 left-4 text-[10px] font-bold tracking-[0.22em] bg-[#0D0D0D]/80 text-[#F7F5F0] px-2.5 py-1 backdrop-blur-sm">
                   0{displayNum}
                 </span>
@@ -2284,8 +1964,8 @@ function HorizontalProductScroll() {
    ============================================================================ */
 
 function TrendingNow() {
-  const { navigate } = useStore();
-  const trending = PRODUCTS.filter((p) => p.trending).slice(0, 5);
+  const { navigate, products } = useStore();
+  const trending = products.filter((p) => p.trending || p.featured).slice(0, 5);
 
   return (
     <section className="py-20 md:py-28 bg-white">
@@ -2451,8 +2131,11 @@ function HowItWorks() {
    ============================================================================ */
 
 function BrandShowcase() {
-  const { navigate } = useStore();
-  const [hoveredBrand, setHoveredBrand] = useState(BRANDS_LIST[0]);
+  const { navigate, brands } = useStore();
+  const brandEntries = brands.map((brand) => ({ ...brand, image: brand.logo?.url || "", origin: brand.origin || "", tagline: brand.description || "" }));
+  const [hoveredBrandName, setHoveredBrandName] = useState("");
+  const hoveredBrand = brandEntries.find((brand) => brand.name === hoveredBrandName) || brandEntries[0];
+  if (!hoveredBrand) return null;
 
   return (
     <section className="py-20 md:py-28 bg-white">
@@ -2477,14 +2160,14 @@ function BrandShowcase() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 divide-y divide-[#0D0D0D]/15 border-y border-[#0D0D0D]/15">
-            {BRANDS_LIST.map((b) => {
+            {brandEntries.map((b) => {
               const active = hoveredBrand.name === b.name;
               return (
                 <button
                   key={b.name}
                   type="button"
                   data-cursor="SHOP"
-                  onMouseEnter={() => setHoveredBrand(b)}
+                  onMouseEnter={() => setHoveredBrandName(b.name)}
                   onClick={() => navigate("/brand", { brandName: b.name })}
                   className="w-full py-5 flex items-center justify-between text-left group"
                 >
@@ -2512,12 +2195,12 @@ function BrandShowcase() {
 
           <div className="lg:col-span-5">
             <div className="relative aspect-[4/5] overflow-hidden bg-[#EAE6DF]">
-              <img
+              {hoveredBrand.image && <img
                 key={hoveredBrand.name}
                 src={hoveredBrand.image}
                 alt={hoveredBrand.name}
                 className="w-full h-full object-cover animate-fadeIn"
-              />
+              />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 text-[#F7F5F0]">
                 <p className="text-[10px] tracking-[0.24em] uppercase opacity-80">
@@ -2869,7 +2552,7 @@ function Footer() {
    ============================================================================ */
 
 function ProductListingPage({ preset = {} }) {
-  const { navigate, routeParams, wishlist } = useStore();
+  const { navigate, routeParams, wishlist, products, categories: catalogCategories, brands: catalogBrands, catalogLoading } = useStore();
 
   const [selectedGender, setSelectedGender] = useState(preset.gender || "All");
   const [selectedCategory, setSelectedCategory] = useState(
@@ -2886,19 +2569,8 @@ function ProductListingPage({ preset = {} }) {
   const [onlyWishlist, setOnlyWishlist] = useState(Boolean(routeParams.wishlistOnly));
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Sync presets when navigating between /men, /women, /sneakers, /brand, etc.
-  useEffect(() => {
-    setSelectedGender(preset.gender || "All");
-    setSelectedCategory(preset.category || routeParams.category || "All");
-    setSelectedBrand(preset.brand || routeParams.brandName || "All");
-    setOnlySale(Boolean(preset.saleOnly));
-    setOnlyNew(Boolean(preset.newOnly));
-    setOnlyWishlist(Boolean(routeParams.wishlistOnly));
-    setSelectedSize("All");
-  }, [preset.gender, preset.category, preset.brand, preset.saleOnly, preset.newOnly, routeParams]);
-
   const filteredProducts = useMemo(() => {
-    let list = [...PRODUCTS];
+    let list = [...products];
 
     if (onlyWishlist) list = list.filter((p) => wishlist.includes(p.id));
     if (onlySale) list = list.filter((p) => p.discount >= 25);
@@ -2933,6 +2605,7 @@ function ProductListingPage({ preset = {} }) {
     onlyNew,
     onlyWishlist,
     wishlist,
+    products,
   ]);
 
   const resetFilters = () => {
@@ -2979,7 +2652,7 @@ function ProductListingPage({ preset = {} }) {
       <div>
         <p className="text-[11px] font-bold tracking-[0.22em] uppercase mb-3">CATEGORY</p>
         <div className="flex flex-col gap-2">
-          {["All", "Streetwear", "Sneakers", "Denim", "Essentials"].map((cat) => (
+          {["All", ...catalogCategories.map((category) => category.name)].map((cat) => (
             <button
               key={cat}
               type="button"
@@ -2999,7 +2672,7 @@ function ProductListingPage({ preset = {} }) {
       <div>
         <p className="text-[11px] font-bold tracking-[0.22em] uppercase mb-3">BRAND</p>
         <div className="flex flex-wrap gap-2">
-          {["All", ...BRANDS_LIST.map((b) => b.name)].map((b) => (
+          {["All", ...catalogBrands.map((b) => b.name)].map((b) => (
             <button
               key={b}
               type="button"
@@ -3115,12 +2788,14 @@ function ProductListingPage({ preset = {} }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Desktop Sidebar */}
           <aside className="hidden lg:block lg:col-span-3 sticky top-28 self-start pr-4">
-            <FilterPanelContent />
+            {FilterPanelContent()}
           </aside>
 
           {/* Product Grid */}
           <div className="lg:col-span-9">
-            {filteredProducts.length === 0 ? (
+            {catalogLoading ? (
+              <div className="py-24 text-center border border-[#0D0D0D]/15 bg-[#EAE6DF]/40 px-6"><p className="font-display text-2xl font-bold uppercase">Loading Collection</p><p className="text-sm text-[#63615C] mt-2">Fetching the latest products from the store.</p></div>
+            ) : filteredProducts.length === 0 ? (
               <div className="py-24 text-center border border-[#0D0D0D]/15 bg-[#EAE6DF]/40 px-6">
                 <p className="font-display text-2xl font-bold uppercase">No Pieces Found</p>
                 <p className="text-sm text-[#63615C] mt-2">
@@ -3162,7 +2837,7 @@ function ProductListingPage({ preset = {} }) {
                 <Icons.Close className="w-5 h-5" />
               </button>
             </div>
-            <FilterPanelContent />
+            {FilterPanelContent()}
             <button
               type="button"
               onClick={() => setMobileFilterOpen(false)}
@@ -3189,9 +2864,14 @@ function ProductDetailPage() {
     wishlist,
     toggleWishlist,
     setWhatsappModalProduct,
+    products,
+    catalogLoading,
   } = useStore();
 
-  const product = PRODUCTS.find((p) => p.id === Number(routeParams.id));
+  const listedProduct = products.find((p) => String(p.id) === String(routeParams.id));
+  const [remoteProduct, setRemoteProduct] = useState(null);
+  const [detailError, setDetailError] = useState("");
+  const product = remoteProduct?.id === listedProduct?.id ? remoteProduct : listedProduct;
 
   const [activeImg, setActiveImg] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product?.sizes[0] || "M");
@@ -3200,20 +2880,24 @@ function ProductDetailPage() {
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50, active: false });
 
   useEffect(() => {
-    if (product) {
-      setActiveImg(0);
-      setSelectedSize(product.sizes[0]);
-      setSelectedColor(product.colors[0]?.name || "");
-      setQuantity(1);
-    }
-  }, [product]);
+    if (!listedProduct?.slug) return;
+    let active = true;
+    storeService.product(listedProduct.slug)
+      .then((data) => { if (active) { setRemoteProduct(normalizeProduct(data)); setDetailError(""); } })
+      .catch((error) => { if (active) setDetailError(error.message); });
+    return () => { active = false; };
+  }, [listedProduct?.slug]);
+
+  if (!product && catalogLoading) {
+    return <main className="min-h-[75vh] pt-36 pb-20 text-center"><p className="text-sm text-[#63615C]">Loading product details…</p></main>;
+  }
 
   if (!product) {
     return (
       <main className="min-h-[75vh] pt-36 pb-20 flex flex-col items-center justify-center text-center px-6 bg-white">
         <h1 className="font-display text-4xl font-extrabold uppercase">Product Not Found</h1>
         <p className="text-sm text-[#63615C] mt-3">
-          This piece may have sold out or moved from the archive.
+          {detailError || "This piece may have sold out or moved from the archive."}
         </p>
         <button
           type="button"
@@ -3227,7 +2911,7 @@ function ProductDetailPage() {
   }
 
   const isWishlisted = wishlist.includes(product.id);
-  const related = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category).slice(
+  const related = products.filter((p) => p.id !== product.id && p.category === product.category).slice(
     0,
     3
   );
@@ -3275,7 +2959,7 @@ function ProductDetailPage() {
                     src={img}
                     alt={`${product.name} view ${idx + 1}`}
                     onError={(e) => {
-                      e.currentTarget.src = FALLBACK_IMAGE;
+                    e.currentTarget.style.visibility = "hidden";
                     }}
                     className="w-full h-full object-cover"
                   />
@@ -3295,12 +2979,12 @@ function ProductDetailPage() {
               }}
               className="relative flex-1 aspect-[3/4] overflow-hidden bg-neutral-100 cursor-zoom-in"
             >
-              <img
+              {product.images[activeImg] && <img
                 key={activeImg}
                 src={product.images[activeImg] || product.images[0]}
                 alt={product.name}
                 onError={(e) => {
-                  e.currentTarget.src = FALLBACK_IMAGE;
+                  e.currentTarget.style.visibility = "hidden";
                 }}
                 style={
                   zoomOrigin.active
@@ -3311,7 +2995,7 @@ function ProductDetailPage() {
                     : undefined
                 }
                 className="w-full h-full object-cover transition-transform duration-300 ease-out animate-fadeIn"
-              />
+              />}
               {product.badge && (
                 <span className="absolute top-4 left-4 bg-[#0D0D0D] text-white text-[10px] font-bold tracking-[0.2em] uppercase px-3 py-1">
                   {product.badge}
@@ -3330,11 +3014,11 @@ function ProductDetailPage() {
               >
                 {product.brand}
               </button>
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
+              {product.rating && <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <Icons.Star className="w-3.5 h-3.5 text-[#0D0D0D]" />
                 <span>{product.rating}</span>
                 <span className="text-[#63615C]">({product.reviews})</span>
-              </div>
+              </div>}
             </div>
 
             <h1 className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-[#0D0D0D] mt-2">
@@ -3371,7 +3055,11 @@ function ProductDetailPage() {
                     <button
                       key={c.name}
                       type="button"
-                      onClick={() => setSelectedColor(c.name)}
+                      onClick={() => {
+                        setSelectedColor(c.name);
+                        const colorImageIndex = product.imageRecords?.findIndex((image) => image.color?.toLowerCase() === c.name.toLowerCase());
+                        if (colorImageIndex >= 0) setActiveImg(colorImageIndex);
+                      }}
                       className={`inline-flex items-center gap-2 px-3.5 py-2 border text-xs font-medium transition-all ${
                         active
                           ? "border-[#0D0D0D] bg-[#0D0D0D] text-white"
@@ -3989,9 +3677,9 @@ function CartPage() {
 
 function WhatsAppOrderModal() {
   const { whatsappModalProduct, setWhatsappModalProduct, showToast } = useStore();
-  const [size, setSize] = useState("");
-  const [color, setColor] = useState("");
-  const [qty, setQty] = useState(1);
+  const [size, setSize] = useState(whatsappModalProduct?.presetSize || whatsappModalProduct?.sizes[0] || "");
+  const [color, setColor] = useState(whatsappModalProduct?.presetColor || whatsappModalProduct?.colors[0]?.name || "Standard");
+  const [qty, setQty] = useState(whatsappModalProduct?.presetQuantity || 1);
   const [customer, setCustomer] = useState({
     name: "",
     phone: "",
@@ -4000,16 +3688,6 @@ function WhatsAppOrderModal() {
     state: "",
     pincode: "",
   });
-
-  useEffect(() => {
-    if (whatsappModalProduct) {
-      setSize(whatsappModalProduct.presetSize || whatsappModalProduct.sizes[0]);
-      setColor(
-        whatsappModalProduct.presetColor || whatsappModalProduct.colors[0]?.name || "Standard"
-      );
-      setQty(whatsappModalProduct.presetQuantity || 1);
-    }
-  }, [whatsappModalProduct]);
 
   if (!whatsappModalProduct) return null;
 
@@ -4171,19 +3849,19 @@ function WhatsAppOrderModal() {
 }
 
 function SearchOverlay() {
-  const { isSearchOpen, setIsSearchOpen, navigate } = useStore();
+  const { isSearchOpen, setIsSearchOpen, navigate, products } = useStore();
   const [query, setQuery] = useState("");
 
   if (!isSearchOpen) return null;
 
   const results = query.trim()
-    ? PRODUCTS.filter(
+      ? products.filter(
         (p) =>
           p.name.toLowerCase().includes(query.toLowerCase()) ||
           p.brand.toLowerCase().includes(query.toLowerCase()) ||
           p.category.toLowerCase().includes(query.toLowerCase())
       )
-    : PRODUCTS.slice(0, 4);
+    : products.slice(0, 4);
 
   return (
     <div className="fixed inset-0 z-[110] bg-[#0D0D0D]/95 backdrop-blur-md text-[#F7F5F0] p-6 md:p-12 overflow-y-auto animate-fadeIn">
@@ -4243,7 +3921,7 @@ function SearchOverlay() {
    ============================================================================ */
 
 function BrandsPage() {
-  const { navigate } = useStore();
+  const { navigate, brands } = useStore();
   return (
     <main className="min-h-screen bg-white pt-28 pb-24">
       <div className="max-w-[1440px] mx-auto px-5 md:px-10">
@@ -4255,7 +3933,9 @@ function BrandsPage() {
         </h1>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {BRANDS_LIST.map((b) => (
+          {brands.map((brand) => {
+            const b = { ...brand, image: brand.logo?.url || "", origin: brand.origin || "", tagline: brand.description || "" };
+            return (
             <button
               key={b.name}
               type="button"
@@ -4275,7 +3955,8 @@ function BrandsPage() {
                 <p className="text-xs text-[#63615C] mt-2">{b.tagline}</p>
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </main>
@@ -4465,30 +4146,30 @@ function PageTransitionOverlay() {
 }
 
 function AppShell() {
-  const { route } = useStore();
+  const { route, routeParams, catalogError, whatsappModalProduct } = useStore();
 
   const renderPage = () => {
     switch (route) {
       case "/":
         return <HomePage />;
       case "/men":
-        return <ProductListingPage preset={{ gender: "Men", title: "MEN'S COLLECTION" }} />;
+        return <ProductListingPage key={route} preset={{ gender: "Men", title: "MEN'S COLLECTION" }} />;
       case "/women":
-        return <ProductListingPage preset={{ gender: "Women", title: "WOMEN'S COLLECTION" }} />;
+        return <ProductListingPage key={route} preset={{ gender: "Women", title: "WOMEN'S COLLECTION" }} />;
       case "/sneakers":
-        return <ProductListingPage preset={{ category: "Sneakers", title: "SNEAKER CULTURE" }} />;
+        return <ProductListingPage key={route} preset={{ category: "Sneakers", title: "SNEAKER CULTURE" }} />;
       case "/new":
-        return <ProductListingPage preset={{ newOnly: true, title: "NEW ARRIVALS" }} />;
+        return <ProductListingPage key={route} preset={{ newOnly: true, title: "NEW ARRIVALS" }} />;
       case "/sale":
-        return <ProductListingPage preset={{ saleOnly: true, title: "ARCHIVE SALE" }} />;
+        return <ProductListingPage key={route} preset={{ saleOnly: true, title: "ARCHIVE SALE" }} />;
       case "/products":
-        return <ProductListingPage preset={{ title: "ALL COLLECTIONS" }} />;
+        return <ProductListingPage key={route} preset={{ title: "ALL COLLECTIONS" }} />;
       case "/brand":
-        return <ProductListingPage />;
+        return <ProductListingPage key={`${route}-${routeParams.brandName || ""}-${routeParams.category || ""}-${routeParams.wishlistOnly || false}`} />;
       case "/brands":
         return <BrandsPage />;
       case "/product":
-        return <ProductDetailPage />;
+        return <ProductDetailPage key={routeParams.id || ""} />;
       case "/cart":
         return <CartPage />;
       case "/about":
@@ -4578,11 +4259,12 @@ function AppShell() {
       <PageTransitionOverlay />
       <CustomCursor />
       <Navbar />
+      {catalogError && <div role="alert" className="fixed top-20 left-1/2 -translate-x-1/2 z-[150] max-w-[90vw] bg-white border border-[#D9381E]/30 px-4 py-3 text-xs text-[#D9381E] shadow-lg">Store data could not be loaded: {catalogError}</div>}
       {renderPage()}
       <Footer />
       <CartDrawer />
       <SearchOverlay />
-      <WhatsAppOrderModal />
+      <WhatsAppOrderModal key={whatsappModalProduct?.id || "closed"} />
       <ToastNotification />
     </div>
   );
@@ -4590,8 +4272,9 @@ function AppShell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <AppShell />
-    </StoreProvider>
+    <Routes>
+      <Route path="/admin/*" element={<AdminPanel />} />
+      <Route path="*" element={<StoreProvider><AppShell /></StoreProvider>} />
+    </Routes>
   );
 }

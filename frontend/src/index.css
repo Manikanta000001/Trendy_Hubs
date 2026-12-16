@@ -63,3 +63,10 @@
     display: none;
   }
 }
+
+/* Keep the admin workspace on the same clean, readable sans-serif face. */
+.admin-panel,
+.admin-panel .font-display,
+.admin-panel .font-serif {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
