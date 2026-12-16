@@ -1,4 +1,5 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1").replace(/\/$/, "");
+const REQUEST_TIMEOUT_MS = 15000;
 
 let accessToken = null;
 let refreshPromise = null;
@@ -38,11 +39,19 @@ export async function apiRequest(path, options = {}, retry = true) {
     headers.set("Content-Type", "application/json");
   }
   if (auth && accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  const response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
-    ...requestOptions,
-    headers,
-    credentials: "include",
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
+      ...requestOptions,
+      headers,
+      credentials: "include",
+      signal: requestOptions.signal || controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
   if (response.status === 401 && auth && retry && !path.includes("/auth/refresh")) {
     try {
       await refreshAccessToken();

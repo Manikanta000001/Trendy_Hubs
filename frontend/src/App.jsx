@@ -352,6 +352,7 @@ function StoreProvider({ children }) {
   const cartIconRef = useRef(null);
   const toastTimerRef = useRef(null);
   const transitionTimersRef = useRef([]);
+  const appStartedAtRef = useRef(Date.now());
 
   const [cart, setCart] = useState(() => {
     try {
@@ -418,7 +419,7 @@ function StoreProvider({ children }) {
     return () => mq.removeEventListener?.("change", onChange);
   }, []);
 
-  // Dynamically load Editorial Google Fonts + GSAP & ScrollTrigger
+  // Load editorial fonts and initialize the bundled GSAP modules.
   useEffect(() => {
     if (!document.getElementById("trendy-hubs-fonts")) {
       const link = document.createElement("link");
@@ -429,59 +430,67 @@ function StoreProvider({ children }) {
       document.head.appendChild(link);
     }
 
-    const loadScript = (src, id) =>
-      new Promise((resolve) => {
-        if (document.getElementById(id)) {
-          resolve();
-          return;
-        }
-        const s = document.createElement("script");
-        s.id = id;
-        s.src = src;
-        s.async = true;
-        s.onload = () => resolve();
-        s.onerror = () => resolve();
-        document.body.appendChild(s);
-      });
-
     let active = true;
-    (async () => {
-      await loadScript(
-        "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
-        "gsap-core-cdn"
-      );
-      await loadScript(
-        "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js",
-        "gsap-st-cdn"
-      );
-      if (active && window.gsap) {
-        if (window.ScrollTrigger) {
-          window.gsap.registerPlugin(window.ScrollTrigger);
-        }
-        setGsapEngine({
-          ready: true,
-          gsap: window.gsap,
-          ScrollTrigger: window.ScrollTrigger || null,
-        });
-      }
-    })();
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+      .then(([gsapModule, scrollTriggerModule]) => {
+        if (!active) return;
+        const gsap = gsapModule.gsap;
+        const ScrollTrigger = scrollTriggerModule.ScrollTrigger;
+        gsap.registerPlugin(ScrollTrigger);
+        setGsapEngine({ ready: true, gsap, ScrollTrigger });
+      })
+      .catch(() => {
+        if (active) setGsapEngine({ ready: true, gsap: null, ScrollTrigger: null });
+      });
+    return () => { active = false; };
+  }, []);
 
+  // Keep the first reveal covered until data and above-the-fold assets are ready.
+  useEffect(() => {
+    if (reducedMotion || catalogLoading || !gsapEngine.ready) return;
+    let active = true;
+    const waitAtMost = (promise, timeoutMs) => new Promise((resolve) => {
+      const timer = setTimeout(resolve, timeoutMs);
+      Promise.resolve(promise).then(resolve, resolve).finally(() => clearTimeout(timer));
+    });
+    const waitForImage = (image) => {
+      if (image.complete) {
+        return image.naturalWidth > 0 ? waitAtMost(image.decode?.(), 1500) : Promise.resolve();
+      }
+      const loaded = new Promise((resolve) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      });
+      return waitAtMost(loaded.then(() => image.decode?.()), 4000);
+    };
+
+    const revealWhenReady = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const visibleImages = [...document.querySelectorAll("#root img:not([loading='lazy'])")];
+      const fontsReady = document.fonts?.ready || Promise.resolve();
+      await Promise.all([
+        waitAtMost(Promise.all(visibleImages.map(waitForImage)), 4000),
+        waitAtMost(fontsReady, 2500),
+      ]);
+      if (!active) return;
+
+      const minimumLoaderTime = 800;
+      const delay = Math.max(0, minimumLoaderTime - (Date.now() - appStartedAtRef.current));
+      const leaveTimer = setTimeout(() => {
+        setTransitionPhase("leaving");
+        const idleTimer = setTimeout(() => setTransitionPhase("idle"), 440);
+        transitionTimersRef.current.push(idleTimer);
+      }, delay);
+      transitionTimersRef.current.push(leaveTimer);
+    };
+
+    revealWhenReady();
     return () => {
       active = false;
+      transitionTimersRef.current.forEach(clearTimeout);
+      transitionTimersRef.current = [];
     };
-  }, []);
-
-  // Initial black TRENDY HUBS curtain reveal on first load
-  useEffect(() => {
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-    const t1 = setTimeout(() => setTransitionPhase("leaving"), 520);
-    const t2 = setTimeout(() => setTransitionPhase("idle"), 960);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, []);
+  }, [catalogLoading, gsapEngine.ready, reducedMotion]);
 
   const showToast = useCallback((message) => {
     setToast({ message, id: Date.now() });
