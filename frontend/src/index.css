@@ -30,6 +30,18 @@
   a {
     -webkit-tap-highlight-color: transparent;
   }
+
+  @media (max-width: 640px) {
+    main h1.font-display {
+      font-size: clamp(2rem, 9vw, 3rem) !important;
+      line-height: 1.05 !important;
+      overflow-wrap: anywhere;
+    }
+
+    main h2.font-display {
+      overflow-wrap: anywhere;
+    }
+  }
 }
 
 /* ================================

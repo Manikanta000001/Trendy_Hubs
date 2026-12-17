@@ -1007,13 +1007,13 @@ function Hero() {
           >
             <div className="hero-fade flex items-center gap-3 mb-5 sm:mb-6">
               <span className="w-6 sm:w-8 h-[1.5px] bg-[#0D0D0D] shrink-0" />
-              <p className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] sm:tracking-[0.28em] uppercase text-[#63615C] whitespace-nowrap">
+              <p className="text-[10px] sm:text-[11px] font-semibold tracking-[0.16em] sm:tracking-[0.28em] uppercase text-[#63615C]">
                 CAMPAIGN 01 — SPRING / SUMMER 2026
               </p>
             </div>
 
             <h1 className="font-display font-extrabold tracking-[-0.02em] leading-[1.02] uppercase text-[#0D0D0D]">
-              <span className="hero-line block text-3xl sm:text-4xl lg:text-5xl xl:text-[3.5rem] leading-[1.02] whitespace-nowrap">
+              <span className="hero-line block text-[clamp(1.8rem,8vw,2.25rem)] sm:text-4xl lg:text-5xl xl:text-[3.5rem] leading-[1.02] whitespace-nowrap">
                 <span>DEFINE</span>
                 <span className="font-serif italic font-medium lowercase tracking-normal text-[0.95em] ml-2.5 leading-none">
                   your
@@ -1313,9 +1313,9 @@ function AdScroller() {
       })}
 
       {/* Campaign Content Layer */}
-      <div className="relative z-20 flex-1 max-w-[1440px] w-full mx-auto px-5 md:px-10 pt-24 pb-12 md:pt-28 md:pb-16 flex flex-col justify-between gap-10">
+      <div className="relative z-20 flex-1 max-w-[1440px] w-full mx-auto px-5 md:px-10 pt-24 pb-12 md:pt-28 md:pb-16 flex flex-col justify-end sm:justify-between gap-0 sm:gap-10">
         {/* Top Meta Bar & Controls */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="absolute top-24 right-5 md:static md:top-auto md:right-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
 
           </div>
@@ -1342,7 +1342,7 @@ function AdScroller() {
         </div>
 
         {/* Center Editorial Headline */}
-        <div ref={contentRef} key={current.id} className="max-w-3xl my-auto py-4">
+        <div ref={contentRef} key={current.id} className="w-full max-w-3xl my-0 sm:my-auto py-4">
           <p className="ad-stagger text-xs md:text-sm font-bold tracking-[0.3em] uppercase text-[#F5D6C3] drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)] mb-4">
             {current.eyebrow}
           </p>
@@ -1382,7 +1382,7 @@ function AdScroller() {
                 type="button"
                 onClick={() => handleSelectTab(idx)}
                 className={`group text-left pt-3 pb-2 transition-opacity duration-300 ${
-                  isActive ? "opacity-100" : "opacity-50 hover:opacity-85"
+                  isActive ? "opacity-100" : "hidden sm:block opacity-50 hover:opacity-85"
                 }`}
               >
                 {/* Live Synced Progress Rail */}
@@ -4145,11 +4145,11 @@ function PageTransitionOverlay() {
       }`}
     >
       <div className="flex flex-col items-center gap-4 px-6">
-        <span className="text-[10px] font-semibold tracking-[0.34em] uppercase text-[#E8C5B0]">
+        <span className="text-[9px] sm:text-[10px] font-semibold tracking-[0.16em] sm:tracking-[0.34em] uppercase text-[#E8C5B0] text-center leading-relaxed">
           EST. 2026 — FASHION ARCHIVE
         </span>
         <span
-          className={`font-display font-extrabold text-3xl sm:text-5xl md:text-6xl tracking-[0.26em] uppercase text-white ${
+          className={`font-display font-extrabold text-[clamp(1.25rem,6vw,2.25rem)] sm:text-5xl md:text-6xl tracking-[0.12em] sm:tracking-[0.26em] uppercase text-white text-center leading-tight ${
             isInitial || isEntering ? "animate-fadeIn" : ""
           }`}
         >
