@@ -622,10 +622,14 @@ function AdminProvider({ children }) {
     async (credentials) => {
       try {
         const admin = await authService.login(credentials.username, credentials.password);
-        await loadAdminData();
+        const name = admin.username;
+        setUser({ ...admin, name, email: admin.username, role: admin.role === "super_admin" ? "Super Admin" : "Admin", avatar: name.slice(0, 2).toUpperCase() });
         setRoute("/admin");
         notify(`Welcome back, ${admin.username}`);
-      } catch (error) { notify(error.message, "error"); }
+        // Do not hold the sign-in transition on nine independent admin data requests.
+        loadAdminData().catch((error) => notify(`Signed in, but some admin data could not be loaded: ${error.message}`, "error"));
+        return true;
+      } catch (error) { notify(error.message, "error"); return false; }
     },
     [loadAdminData, notify]
   );
@@ -1110,10 +1114,14 @@ function LoginScreen() {
   const { login } = useAdmin();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login({ username, password });
+    if (isSigningIn) return;
+    setIsSigningIn(true);
+    const success = await login({ username, password });
+    if (!success) setIsSigningIn(false);
   };
 
   return (
@@ -1158,7 +1166,7 @@ function LoginScreen() {
             Sign in with the administrator credentials configured for this store.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5" aria-busy={isSigningIn}>
             <div>
               <label className="block text-[10px] font-bold tracking-[0.2em] uppercase mb-1.5">
                 Admin Username
@@ -1168,6 +1176,7 @@ function LoginScreen() {
                 required
                 autoComplete="username"
                 value={username}
+                disabled={isSigningIn}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full px-4 py-3 border border-[#0D0D0D]/20 rounded-lg text-sm focus:outline-none focus:border-[#0D0D0D]"
               />
@@ -1182,6 +1191,7 @@ function LoginScreen() {
                 required
                 autoComplete="current-password"
                 value={password}
+                disabled={isSigningIn}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-4 py-3 border border-[#0D0D0D]/20 rounded-lg text-sm focus:outline-none focus:border-[#0D0D0D]"
               />
@@ -1190,9 +1200,11 @@ function LoginScreen() {
 
             <button
               type="submit"
-              className="w-full py-4 bg-[#0D0D0D] text-white text-xs font-bold tracking-[0.22em] uppercase rounded-lg hover:bg-[#222] transition-colors"
+              disabled={isSigningIn}
+              className="w-full py-4 bg-[#0D0D0D] text-white text-xs font-bold tracking-[0.22em] uppercase rounded-lg hover:bg-[#222] transition-colors disabled:opacity-70 disabled:cursor-wait inline-flex items-center justify-center gap-2"
             >
-              ENTER COMMAND CENTER
+              {isSigningIn && <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white animate-spin" />}
+              {isSigningIn ? "Signing in…" : "ENTER COMMAND CENTER"}
             </button>
           </form>
         </div>
@@ -2690,6 +2702,7 @@ function ProductFormView({ isEdit = false }) {
   const [customColorInput, setCustomColorInput] = useState("");
   const [colorImageError, setColorImageError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [savingStage, setSavingStage] = useState("");
   const [form, setForm] = useState(() => ({
     name: existing?.name || "",
     description: existing?.description || "",
@@ -2843,12 +2856,18 @@ function ProductFormView({ isEdit = false }) {
 
     setIsSaving(true);
     try {
-      for (const [color, entry] of Object.entries(colorImageFiles)) {
-        if (!entry.file || !colors.some((item) => item.toLowerCase() === color.toLowerCase())) continue;
-        const uploaded = await adminService.uploadAssetImage(entry.file);
-        entry.record = { ...uploaded.data, color, alt: `${form.name} in ${color}` };
+      const colorUploads = Object.entries(colorImageFiles).filter(([color, entry]) =>
+        entry.file && colors.some((item) => item.toLowerCase() === color.toLowerCase())
+      );
+      if (colorUploads.length) {
+        setSavingStage(`Uploading ${colorUploads.length} color photo${colorUploads.length === 1 ? "" : "s"}…`);
+        await Promise.all(colorUploads.map(async ([color, entry]) => {
+          const uploaded = await adminService.uploadAssetImage(entry.file);
+          entry.record = { ...uploaded.data, color, alt: `${form.name} in ${color}` };
+        }));
       }
       payload.images.push(...Object.entries(colorImageFiles).filter(([color]) => colors.some((item) => item.toLowerCase() === color.toLowerCase())).map(([, entry]) => entry.record).filter(Boolean));
+      setSavingStage(existing ? "Saving changes…" : "Creating product…");
       const result = existing
         ? await adminService.updateProduct(existing.id, payload)
         : await adminService.createProduct(payload);
@@ -2860,6 +2879,7 @@ function ProductFormView({ isEdit = false }) {
         : [baseProduct, ...prev]);
       if (imageFiles.length) {
         try {
+          setSavingStage(`Uploading ${imageFiles.length} product photo${imageFiles.length === 1 ? "" : "s"}…`);
           const uploadResult = await adminService.uploadImages(savedId, imageFiles);
           savedData = { ...savedData, images: uploadResult.data.images };
         } catch (error) {
@@ -2878,6 +2898,7 @@ function ProductFormView({ isEdit = false }) {
       notify(error.message, "error");
     } finally {
       setIsSaving(false);
+      setSavingStage("");
     }
   };
 
@@ -3295,9 +3316,10 @@ function ProductFormView({ isEdit = false }) {
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="px-7 py-3 bg-[#128C7E] text-white rounded-lg text-xs font-bold uppercase tracking-[0.18em]"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#128C7E] text-white rounded-lg text-xs font-bold uppercase tracking-[0.18em] disabled:opacity-70 disabled:cursor-wait"
             >
-              {isSaving ? "Saving…" : isEdit ? "Save Changes" : "Publish Product"}
+              {isSaving && <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white animate-spin" />}
+              {isSaving ? savingStage || "Saving…" : isEdit ? "Save Changes" : "Publish Product"}
             </button>
           )}
         </div>
@@ -3957,10 +3979,10 @@ function BrandsView() {
                     onClick={() =>
                       confirm({
                         title: `Delete ${b.name}?`,
-                        message: "Brand will be removed from the directory.",
+                        message: "This permanently deletes the brand, removes it from the brand directory, and clears its brand assignment from linked products.",
                         confirmLabel: "Delete Brand",
                         onConfirm: async () => {
-                          try { const result = await adminService.deactivateBrand(b.id); setBrands((prev) => prev.map((x) => x.id === b.id ? mapCatalogEntry(result.data) : x)); notify(`Brand "${b.name}" deactivated.`); }
+                          try { await adminService.deleteBrand(b.id); setBrands((prev) => prev.filter((x) => x.id !== b.id)); notify(`Brand "${b.name}" deleted.`); }
                           catch (error) { notify(error.message, "error"); }
                         },
                       })

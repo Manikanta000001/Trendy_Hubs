@@ -1,7 +1,7 @@
 import express from "express";
 import {
   listCategories, createCategory, updateCategory, deactivateCategory,
-  listBrands, createBrand, updateBrand, deactivateBrand
+  listBrands, createBrand, updateBrand, deleteBrand
 } from "../controllers/catalog.controller.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
@@ -17,6 +17,6 @@ router.delete("/categories/:id", ...adminOnly, deactivateCategory);
 router.get("/brands", listBrands);
 router.post("/brands", ...adminOnly, createBrand);
 router.put("/brands/:id", ...adminOnly, updateBrand);
-router.delete("/brands/:id", ...adminOnly, deactivateBrand);
+router.delete("/brands/:id", ...adminOnly, deleteBrand);
 
 export default router;

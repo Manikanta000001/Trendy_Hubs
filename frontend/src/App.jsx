@@ -382,14 +382,14 @@ function StoreProvider({ children }) {
           const productResult = productState.value;
           const rows = Array.isArray(productResult) ? productResult : productResult.data || [];
           setProducts(rows.map(normalizeProduct));
-        } else failures.push(productState.reason.message);
+        } else if (productState.reason?.name !== "AbortError") failures.push(productState.reason.message);
         if (categoryState.status === "fulfilled") setCategories(categoryState.value || []);
-        else failures.push(categoryState.reason.message);
+        else if (categoryState.reason?.name !== "AbortError") failures.push(categoryState.reason.message);
         if (brandState.status === "fulfilled") setBrands(brandState.value || []);
-        else failures.push(brandState.reason.message);
+        else if (brandState.reason?.name !== "AbortError") failures.push(brandState.reason.message);
         if (bannerState.status === "fulfilled") setBanners(bannerState.value || []);
-        else failures.push(bannerState.reason.message);
-        if (failures.length) setCatalogError(failures.join(" "));
+        else if (bannerState.reason?.name !== "AbortError") failures.push(bannerState.reason.message);
+        if (failures.length) setCatalogError([...new Set(failures)].join(" "));
       })
       .finally(() => { if (active) setCatalogLoading(false); });
     return () => { active = false; };

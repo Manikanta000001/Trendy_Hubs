@@ -23,7 +23,7 @@ export const adminService = {
   brands: () => api.get("/brands", true),
   createBrand: (data) => api.post("/brands", data, true),
   updateBrand: (id, data) => api.put(`/brands/${id}`, data, true),
-  deactivateBrand: (id) => api.delete(`/brands/${id}`, true),
+  deleteBrand: (id) => api.delete(`/brands/${id}`, true),
   inventorySummary: () => api.get("/inventory/summary", true),
   inventoryLogs: () => api.get("/inventory/logs?limit=30", true),
   adjustInventory: (data) => api.post("/inventory/adjust", data, true),

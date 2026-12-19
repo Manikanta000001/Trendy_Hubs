@@ -4,6 +4,7 @@ import Brand from "../models/Brand.js";
 import Product from "../models/Product.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { slugify } from "../utils/slugify.js";
+import { deleteCloudinaryImage } from "../services/cloudinaryImage.service.js";
 
 const validId = id => mongoose.isValidObjectId(id);
 
@@ -74,4 +75,17 @@ export const deactivateCategory = deactivate(Category, "Category", "category");
 export const listBrands = list(Brand);
 export const createBrand = create(Brand, "Brand");
 export const updateBrand = update(Brand, "Brand");
-export const deactivateBrand = deactivate(Brand, "Brand", "brand");
+export const deleteBrand = asyncHandler(async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid brand ID." });
+
+  const brand = await Brand.findById(req.params.id);
+  if (!brand) return res.status(404).json({ success: false, message: "Brand not found." });
+
+  await Product.updateMany({ brand: brand._id }, { $set: { brand: null } });
+  await brand.deleteOne();
+  if (brand.logo?.publicId) {
+    await deleteCloudinaryImage(brand.logo.publicId).catch(() => null);
+  }
+
+  res.json({ success: true, message: "Brand deleted." });
+});

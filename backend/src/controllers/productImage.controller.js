@@ -51,10 +51,12 @@ export const uploadProductImagesController = asyncHandler(async (req, res) => {
   }
 
   try {
-    for (const [index, file] of req.files.entries()) {
-      const image = await uploadProductImage(file);
-      uploaded.push({ ...image, color: imageColors[index]?.trim() || "" });
-    }
+    const results = await Promise.allSettled(req.files.map((file) => uploadProductImage(file)));
+    uploaded.push(...results.flatMap((result, index) => result.status === "fulfilled"
+      ? [{ ...result.value, color: imageColors[index]?.trim() || "" }]
+      : []));
+    const failedUpload = results.find((result) => result.status === "rejected");
+    if (failedUpload) throw failedUpload.reason;
 
     product.images.push(...uploaded);
     await product.save();

@@ -49,6 +49,11 @@ export async function apiRequest(path, options = {}, retry = true) {
       credentials: "include",
       signal: requestOptions.signal || controller.signal,
     });
+  } catch (error) {
+    if (controller.signal.aborted && !requestOptions.signal) {
+      throw new ApiError("The server took too long to respond. Please try again.", 408, { cause: error });
+    }
+    throw error;
   } finally {
     clearTimeout(timeoutId);
   }
